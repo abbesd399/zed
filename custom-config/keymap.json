@@ -7,7 +7,38 @@
         {
           "task_name": "Run Active File"
         }
-      ]
+      ],
+      "ctrl-b": "workspace::ToggleRightDock",
+      "ctrl-j": "workspace::ToggleBottomDock",
+      "ctrl-p": "file_finder::Toggle",
+      "ctrl-e": "file_finder::Toggle",
+      "ctrl-shift-p": "command_palette::Toggle",
+      "f1": "command_palette::Toggle"
+    }
+  },
+  {
+    "context": "Editor",
+    "bindings": {
+      "ctrl-:": [
+        "editor::ToggleComments",
+        {
+          "advance_downwards": false,
+          "comment_empty_lines": true
+        }
+      ],
+      "ctrl-/": [
+        "editor::ToggleComments",
+        {
+          "advance_downwards": false,
+          "comment_empty_lines": true
+        }
+      ],
+      "shift-alt-down": "editor::DuplicateLineDown",
+      "shift-alt-up": "editor::DuplicateLineUp",
+      "alt-up": "editor::MoveLineUp",
+      "alt-down": "editor::MoveLineDown",
+      "shift-alt-f": "editor::Format",
+      "ctrl-k ctrl-f": "editor::FormatSelections"
     }
   }
 ]

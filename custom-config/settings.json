@@ -3,9 +3,9 @@
   "base_keymap": "VSCode",
   "auto_update": false,
   "ui_font_family": "Segoe UI",
-  "ui_font_size": 14,
+  "ui_font_size": 15,
   "buffer_font_family": "JetBrainsMono NFM",
-  "buffer_font_size": 13.5,
+  "buffer_font_size": 16,
   "buffer_line_height": "comfortable",
   "bottom_dock_layout": "contained",
   "status_bar": {
@@ -64,6 +64,23 @@
   },
   "inline_code_actions": false,
   "show_edit_predictions": false,
+  "file_scan_exclusions": [
+    "**/.git",
+    "**/.svn",
+    "**/.hg",
+    "**/.jj",
+    "**/.sl",
+    "**/.repo",
+    "**/CVS",
+    "**/.DS_Store",
+    "**/Thumbs.db",
+    "**/.classpath",
+    "**/.settings",
+    "**/*.exe",
+    "**/*.o",
+    "**/*.obj",
+    "**/*.pdb"
+  ],
   "scrollbar": {
     "show": "auto",
     "git_diff": false,
@@ -119,8 +136,8 @@
     "starts_open": true,
     "default_height": 220,
     "font_family": "JetBrainsMono NFM",
-    "font_size": 13,
-    "line_height": "comfortable",
+    "font_size": 15,
+    "line_height": "standard",
     "cursor_shape": "bar",
     "toolbar": {
       "breadcrumbs": false

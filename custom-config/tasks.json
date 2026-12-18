@@ -1,7 +1,7 @@
 [
   {
     "label": "Run Active File",
-    "command": "if (-not ${env:ZED_FILE}) { Write-Error 'No active file to compile and run.'; exit 1 }; Set-Location -LiteralPath ${env:ZED_DIRNAME}; $out = Join-Path ${env:ZED_DIRNAME} (${env:ZED_STEM} + '.exe'); & g++ ${env:ZED_FILE} -o $out; if ($LASTEXITCODE -eq 0) { & $out }",
+    "command": "if (-not ${env:ZED_FILE}) { Write-Host '[Error] No active file to compile and run.' -ForegroundColor Red; exit 1 }; Set-Location -LiteralPath ${env:ZED_DIRNAME}; $out = Join-Path ${env:ZED_DIRNAME} (${env:ZED_STEM} + '.exe'); $esc = [char]27; Write-Host (\"${esc}[38;2;203;166;247m[Run]${esc}[0m ${esc}[38;2;137;180;250m\" + ${env:ZED_DIRNAME} + \"${esc}[0m > g++ `\"\" + ${env:ZED_FILENAME} + \"`\" -o `\"\" + (${env:ZED_STEM} + '.exe') + \"`\"\"); & g++ ${env:ZED_FILE} -o $out; if ($LASTEXITCODE -eq 0) { & $out } else { Write-Host \"`n[Error] Compilation failed (exit code $LASTEXITCODE).\" -ForegroundColor Red; exit $LASTEXITCODE }",
     "args": [],
     "cwd": "$ZED_DIRNAME",
     "use_new_terminal": false,
