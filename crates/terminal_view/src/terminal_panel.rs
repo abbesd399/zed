@@ -122,16 +122,16 @@ impl TerminalPanel {
                     .active_item()
                     .and_then(|item| item.downcast::<TerminalView>())
                     .map(|terminal_view| terminal_view.read(cx).focus_handle.clone());
-                // CUSTOM_UI: keep compact terminal controls (+, split, trash, maximize, close) visible with subtle hover states.
+                // CUSTOM_UI: keep compact terminal controls (+, split, trash, maximize, close) clearly sized with subtle hover states.
                 let focus_handle = pane.focus_handle(cx);
                 let has_items = pane.items_len() > 0;
                 let right_children = h_flex()
-                    .gap(DynamicSpacing::Base02.rems(cx))
+                    .gap(DynamicSpacing::Base06.rems(cx))
                     .child(
                         PopoverMenu::new("terminal-tab-bar-popover-menu")
                             .trigger_with_tooltip(
                                 IconButton::new("plus", IconName::Plus)
-                                    .icon_size(IconSize::Small)
+                                    .icon_size(IconSize::Medium)
                                     .icon_color(Color::Custom(
                                         custom_ui_tokens::inactive_muted_text(),
                                     ))
@@ -169,7 +169,7 @@ impl TerminalPanel {
                         PopoverMenu::new("terminal-pane-tab-bar-split")
                             .trigger_with_tooltip(
                                 IconButton::new("terminal-pane-split", IconName::Split)
-                                    .icon_size(IconSize::Small)
+                                    .icon_size(IconSize::Medium)
                                     .icon_color(Color::Custom(
                                         custom_ui_tokens::inactive_muted_text(),
                                     ))
@@ -201,7 +201,7 @@ impl TerminalPanel {
                     )
                     .child(
                         IconButton::new("kill-terminal", IconName::Trash)
-                            .icon_size(IconSize::Small)
+                            .icon_size(IconSize::Medium)
                             .icon_color(Color::Custom(custom_ui_tokens::inactive_muted_text()))
                             .hover_color(Color::Custom(custom_ui_tokens::lavender_accent()))
                             .hover_background(
@@ -226,7 +226,7 @@ impl TerminalPanel {
                     .child({
                         let zoomed = pane.is_zoomed();
                         IconButton::new("toggle_zoom", IconName::Maximize)
-                            .icon_size(IconSize::Small)
+                            .icon_size(IconSize::Medium)
                             .icon_color(Color::Custom(custom_ui_tokens::inactive_muted_text()))
                             .hover_color(Color::Custom(custom_ui_tokens::lavender_accent()))
                             .hover_background(
@@ -247,7 +247,7 @@ impl TerminalPanel {
                     })
                     .child(
                         IconButton::new("close-terminal-panel", IconName::Close)
-                            .icon_size(IconSize::Small)
+                            .icon_size(IconSize::Medium)
                             .icon_color(Color::Custom(custom_ui_tokens::inactive_muted_text()))
                             .hover_color(Color::Custom(custom_ui_tokens::lavender_accent()))
                             .hover_background(

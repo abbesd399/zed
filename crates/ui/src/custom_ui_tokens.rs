@@ -22,8 +22,13 @@ pub const INACTIVE_MUTED_TEXT_HEX: u32 = 0x8b8fa8ff;
 
 /// Mint-green foreground color for the top-right hollow Run button (`#7ee787`).
 pub const RUN_MINT_GREEN_HEX: u32 = 0x7ee787ff;
-/// Brightened mint-green hover foreground color (`#a6e3a1`).
-pub const RUN_MINT_GREEN_HOVER_HEX: u32 = 0xa6e3a1ff;
+/// Brightened mint-green hover foreground color (`#b7f0b1`).
+pub const RUN_MINT_GREEN_HOVER_HEX: u32 = 0xb7f0b1ff;
+/// Size (px) of the hollow Run icon inside the top-right tab bar button.
+pub const RUN_BUTTON_ICON_PX: f32 = 18.0;
+/// Width and height (px) of the top-right Run button container.
+pub const RUN_BUTTON_WIDTH: f32 = 34.0;
+pub const RUN_BUTTON_HEIGHT: f32 = 28.0;
 
 pub fn pill_radius() -> Pixels {
     px(PILL_RADIUS)
@@ -122,9 +127,17 @@ pub fn run_button_hover_color() -> Hsla {
 }
 
 pub fn run_button_hover_background() -> Hsla {
-    rgba(0x7ee78724).into()
+    rgba(0x7ee78730).into()
 }
 
 pub fn run_button_hover_shadow() -> Vec<BoxShadow> {
-    vec![BoxShadow::new(px(0.), px(0.), rgba(0x7ee78742).into()).blur_radius(px(10.))]
+    vec![BoxShadow::new(px(0.), px(0.), rgba(0x7ee7875c).into()).blur_radius(px(12.))]
+}
+
+pub fn run_button_width() -> Pixels {
+    px(RUN_BUTTON_WIDTH)
+}
+
+pub fn run_button_height() -> Pixels {
+    px(RUN_BUTTON_HEIGHT)
 }

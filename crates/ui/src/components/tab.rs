@@ -162,7 +162,8 @@ impl RenderOnce for Tab {
                     .group("")
                     .relative()
                     .h(Tab::container_height(cx) - px(6.))
-                    .px(DynamicSpacing::Base06.px(cx))
+                    // CUSTOM_UI: slightly roomier horizontal pill padding for crisp editor/terminal tab contrast.
+                    .px(DynamicSpacing::Base08.px(cx))
                     .gap(DynamicSpacing::Base04.rems(cx))
                     .rounded(custom_ui_tokens::pill_radius())
                     .text_color(text_color)

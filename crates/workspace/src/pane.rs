@@ -4360,11 +4360,16 @@ fn default_render_tab_bar_buttons(
     _window: &mut Window,
     cx: &mut Context<Pane>,
 ) -> (Option<AnyElement>, Option<AnyElement>) {
-    // CUSTOM_UI: replace default pane tab bar clutter with a single hollow mint-green Run button.
+    // CUSTOM_UI: enlarged hollow mint-green Run button in the top-right of the editor tab bar.
     if pane.items_len() == 0 {
         return (None, None);
     }
     let right_children = div()
+        .w(custom_ui_tokens::run_button_width())
+        .h(custom_ui_tokens::run_button_height())
+        .flex()
+        .items_center()
+        .justify_center()
         .rounded(custom_ui_tokens::pill_radius())
         .hover(|style| {
             style
@@ -4373,7 +4378,12 @@ fn default_render_tab_bar_buttons(
         })
         .child(
             IconButton::new("run-active-file", IconName::PlayOutlined)
-                .icon_size(IconSize::Small)
+                .shape(IconButtonShape::Wide)
+                .size(ButtonSize::Medium)
+                .width(custom_ui_tokens::run_button_width())
+                .icon_size(IconSize::Custom(rems_from_px(
+                    custom_ui_tokens::RUN_BUTTON_ICON_PX,
+                )))
                 .icon_color(Color::Custom(custom_ui_tokens::run_button_color()))
                 .hover_color(Color::Custom(custom_ui_tokens::run_button_hover_color()))
                 .hover_background(gpui::transparent_black())
