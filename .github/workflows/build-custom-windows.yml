@@ -25,9 +25,7 @@ jobs:
             "C:\Android",
             "C:\Program Files (x86)\Android",
             "C:\Program Files\dotnet",
-            "C:\ProgramData\chocolatey",
             "C:\SeleniumWebDrivers",
-            "C:\Strawberry",
             "C:\tools",
             "C:\msys64",
             "C:\hostedtoolcache\windows\Python",
@@ -67,7 +65,9 @@ jobs:
               $spectreLibs = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC\*\lib\spectre\x64" -ErrorAction SilentlyContinue
               if (-not $spectreLibs) {
                 Write-Host "Spectre-mitigated libraries not detected; installing component..."
-                $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
+                $vsInstaller = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
+                $setupExe = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
+                $installer = if (Test-Path -LiteralPath $vsInstaller) { $vsInstaller } else { $setupExe }
                 if (Test-Path -LiteralPath $installer) {
                   $proc = Start-Process -FilePath $installer -ArgumentList @(
                     "modify",
@@ -75,9 +75,17 @@ jobs:
                     "--add", "Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre",
                     "--quiet",
                     "--norestart",
-                    "--nocache"
+                    "--nocache",
+                    "--wait"
                   ) -Wait -PassThru
                   Write-Host "Visual Studio Installer exited with code $($proc.ExitCode)"
+                  if ($proc.ExitCode -notin @(0, 3010)) {
+                    throw "Visual Studio Installer failed with exit code $($proc.ExitCode)"
+                  }
+                }
+                $spectreLibs = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC\*\lib\spectre\x64" -ErrorAction SilentlyContinue
+                if (-not $spectreLibs) {
+                  throw "MSVC Spectre-mitigated libraries still missing after installer step."
                 }
               } else {
                 Write-Host "Spectre-mitigated libraries already present."

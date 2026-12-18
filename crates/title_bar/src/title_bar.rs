@@ -52,7 +52,7 @@ use ui::{
 use update_version::UpdateVersion;
 use util::ResultExt;
 use workspace::{
-    AccessibleMode, MultiWorkspace, ToggleWorktreeSecurity, Workspace,
+    MultiWorkspace, ToggleWorktreeSecurity, Workspace,
     notifications::{NotifyResultExt, NotifyTaskExt as _},
 };
 
@@ -225,6 +225,8 @@ pub struct TitleBar {
     #[allow(dead_code)]
     banner: Option<Entity<OnboardingBanner>>,
     update_version: Entity<UpdateVersion>,
+    // CUSTOM_UI: retain screen share handle without dead_code warnings in minimal title bar.
+    #[allow(dead_code)]
     screen_share_popover_handle: PopoverMenuHandle<ContextMenu>,
     _diagnostics_subscription: Option<gpui::Subscription>,
 }
@@ -342,7 +344,11 @@ impl Render for TitleBar {
                     div()
                         .rounded(custom_ui_tokens::pill_radius())
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                        .hover(|style| style.shadow(custom_ui_tokens::settings_button_hover_shadow()))
+                        .hover(|style| {
+                            style
+                                .bg(custom_ui_tokens::settings_button_hover_background())
+                                .shadow(custom_ui_tokens::settings_button_hover_shadow())
+                        })
                         .child(
                             IconButton::new("open-settings", IconName::Settings)
                                 .icon_size(IconSize::Small)
@@ -350,9 +356,7 @@ impl Render for TitleBar {
                                 .hover_color(Color::Custom(
                                     custom_ui_tokens::root_title_lavender(),
                                 ))
-                                .hover_background(
-                                    custom_ui_tokens::settings_button_hover_background(),
-                                )
+                                .hover_background(gpui::transparent_black())
                                 .on_click(|_, window, cx| {
                                     window.dispatch_action(
                                         zed_actions::OpenSettings.boxed_clone(),
@@ -1109,6 +1113,8 @@ impl TitleBar {
         }
     }
 
+    // CUSTOM_UI: retain project sharing helpers without dead_code warnings in minimal title bar.
+    #[allow(dead_code)]
     fn share_project(&mut self, cx: &mut Context<Self>) {
         let active_call = ActiveCall::global(cx);
         let project = self.project.clone();
@@ -1117,6 +1123,8 @@ impl TitleBar {
             .detach_and_log_err(cx);
     }
 
+    // CUSTOM_UI: retain project sharing helpers without dead_code warnings in minimal title bar.
+    #[allow(dead_code)]
     fn unshare_project(&mut self, _: &mut Window, cx: &mut Context<Self>) {
         let active_call = ActiveCall::global(cx);
         let project = self.project.clone();

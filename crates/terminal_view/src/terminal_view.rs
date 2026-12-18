@@ -44,7 +44,7 @@ use terminal_path_like_target::{hover_path_like_target, open_path_like_target};
 use terminal_scrollbar::TerminalScrollHandle;
 use ui::{
     ContextMenu, Divider, ScrollAxes, Scrollbars, Tooltip, WithScrollbar,
-    prelude::*,
+    custom_ui_tokens, prelude::*,
     scrollbars::{self, ScrollbarVisibility},
 };
 use util::ResultExt;
@@ -1597,10 +1597,14 @@ impl Item for TerminalView {
                 div()
                     .relative()
                     .child(
-                        // CUSTOM_UI: uppercase terminal tab titles to match bottom panel style.
+                        // CUSTOM_UI: uppercase terminal tab titles and preserve active pill contrast when editor is focused.
                         Label::new(title.to_uppercase())
                             .single_line()
-                            .color(params.text_color())
+                            .color(if params.selected {
+                                Color::Custom(custom_ui_tokens::active_pill_text())
+                            } else {
+                                Color::Custom(custom_ui_tokens::inactive_muted_text())
+                            })
                             .when(self.is_renaming(), |this| this.alpha(0.)),
                     )
                     .when_some(self.rename_editor.clone(), |this, editor| {

@@ -563,6 +563,8 @@ impl TerminalPanel {
                         };
                         let new_pane =
                             new_terminal_pane(self.workspace.clone(), project, false, window, cx);
+                        // CUSTOM_UI: ensure split-moved terminal panes get terminal tab bar controls instead of editor Run button.
+                        self.apply_tab_bar_buttons(&new_pane, cx);
                         new_pane.update(cx, |pane, cx| {
                             pane.add_item(item, true, true, None, window, cx);
                         });

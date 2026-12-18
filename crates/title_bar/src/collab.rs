@@ -28,6 +28,8 @@ use zed_actions::ShowCallStats;
 
 use crate::TitleBar;
 
+// CUSTOM_UI: keep unused call helper without dead_code warnings in minimal title bar.
+#[allow(dead_code)]
 fn format_stat<T>(value: Option<T>, format: impl Fn(T) -> String) -> String {
     match value {
         Some(v) => format(v),
@@ -117,6 +119,8 @@ pub fn toggle_deafen(cx: &mut App) {
     }
 }
 
+// CUSTOM_UI: keep unused collab helper without dead_code warnings in minimal title bar.
+#[allow(dead_code)]
 fn render_color_ribbon(color: Hsla) -> impl Element {
     canvas(
         move |_, _, _| {},
@@ -255,6 +259,8 @@ impl TitleBar {
             )
     }
 
+    // CUSTOM_UI: keep unused collab helper without dead_code warnings in minimal title bar.
+    #[allow(dead_code)]
     fn render_collaborator(
         &self,
         user: &Arc<User>,
@@ -697,6 +703,8 @@ impl TitleBar {
             .into_any_element()
     }
 
+    // CUSTOM_UI: keep unused call helper without dead_code warnings in minimal title bar.
+    #[allow(dead_code)]
     fn render_screen_list(&self) -> impl IntoElement {
         PopoverMenu::new("screen-share-screen-list")
             .with_handle(self.screen_share_popover_handle.clone())
@@ -774,6 +782,8 @@ impl TitleBar {
 }
 
 /// Picks the screen to share when clicking on the main screen sharing button.
+// CUSTOM_UI: keep unused call helper without dead_code warnings in minimal title bar.
+#[allow(dead_code)]
 fn pick_default_screen(cx: &App) -> Task<anyhow::Result<Option<Rc<dyn ScreenCaptureSource>>>> {
     let source = screen_capture::sources(cx);
     cx.spawn(async move |_| {

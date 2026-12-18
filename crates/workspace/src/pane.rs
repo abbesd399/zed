@@ -4337,14 +4337,20 @@ fn default_render_tab_bar_buttons(
     }
     let right_children = div()
         .rounded(custom_ui_tokens::pill_radius())
-        .hover(|style| style.shadow(custom_ui_tokens::run_button_hover_shadow()))
+        .hover(|style| {
+            style
+                .bg(custom_ui_tokens::run_button_hover_background())
+                .shadow(custom_ui_tokens::run_button_hover_shadow())
+        })
         .child(
             IconButton::new("run-active-file", IconName::PlayOutlined)
                 .icon_size(IconSize::Small)
                 .icon_color(Color::Custom(custom_ui_tokens::run_button_color()))
                 .hover_color(Color::Custom(custom_ui_tokens::run_button_hover_color()))
-                .hover_background(custom_ui_tokens::run_button_hover_background())
+                .hover_background(gpui::transparent_black())
                 .on_click(cx.listener(|pane, event: &ClickEvent, window, cx| {
+                    let pane_entity = cx.entity();
+                    let workspace = pane.workspace.clone();
                     if let Some(active_item) = pane.active_item() {
                         active_item.item_focus_handle(cx).focus(window, cx);
                     } else {
@@ -4359,7 +4365,14 @@ fn default_render_tab_bar_buttons(
                         }
                         .boxed_clone()
                     };
-                    window.dispatch_action(action, cx);
+                    window.defer(cx, move |window, cx| {
+                        if let Some(workspace) = workspace.upgrade() {
+                            workspace.update(cx, |workspace, cx| {
+                                workspace.set_active_pane(&pane_entity, window, cx);
+                            });
+                        }
+                        window.dispatch_action(action, cx);
+                    });
                 }))
                 .tooltip(Tooltip::text("Run File")),
         )

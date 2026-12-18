@@ -6146,18 +6146,22 @@ impl ProjectPanel {
             .px_2()
             .gap_1()
             .items_center()
+            .bg(cx.theme().colors().tab_bar_background)
             .border_b_1()
             .border_color(cx.theme().colors().border)
             .child(
                 div()
                     .rounded(custom_ui_tokens::pill_radius())
+                    .border_1()
+                    .border_color(custom_ui_tokens::active_tab_pill_border())
                     .bg(custom_ui_tokens::settings_button_hover_background())
+                    .shadow(custom_ui_tokens::title_pill_shadow())
                     .child(
                         IconButton::new("project-panel-files-tab", IconName::FileTree)
                             .icon_size(IconSize::Small)
                             .icon_color(Color::Custom(custom_ui_tokens::lavender_accent()))
                             .hover_color(Color::Custom(custom_ui_tokens::root_title_lavender()))
-                            .hover_background(custom_ui_tokens::settings_button_hover_background())
+                            .hover_background(gpui::transparent_black())
                             .tooltip(Tooltip::text("Explorer")),
                     ),
             )
@@ -6170,7 +6174,7 @@ impl ProjectPanel {
                             .icon_size(IconSize::Small)
                             .icon_color(Color::Custom(custom_ui_tokens::inactive_muted_text()))
                             .hover_color(Color::Custom(custom_ui_tokens::lavender_accent()))
-                            .hover_background(custom_ui_tokens::settings_button_hover_background())
+                            .hover_background(gpui::transparent_black())
                             .on_click(|_, window, cx| {
                                 window.dispatch_action(Extensions::default().boxed_clone(), cx);
                             })
@@ -6706,7 +6710,6 @@ impl ProjectPanel {
                 // CUSTOM_UI: detached rounded lavender pill for active row with 3px pale-lavender left accent bar.
                 div()
                     .relative()
-                    .overflow_hidden()
                     .w_full()
                     .rounded(custom_ui_tokens::pill_radius())
                     .border(custom_ui_tokens::pill_border_width())
@@ -6717,11 +6720,18 @@ impl ProjectPanel {
                             .child(
                                 div()
                                     .absolute()
-                                    .top_0()
-                                    .bottom_0()
-                                    .left_0()
-                                    .w(custom_ui_tokens::active_row_accent_width())
-                                    .bg(custom_ui_tokens::active_sidebar_row_accent_bar()),
+                                    .inset_0()
+                                    .rounded(custom_ui_tokens::pill_radius())
+                                    .overflow_hidden()
+                                    .child(
+                                        div()
+                                            .absolute()
+                                            .top_0()
+                                            .bottom_0()
+                                            .left_0()
+                                            .w(custom_ui_tokens::active_row_accent_width())
+                                            .bg(custom_ui_tokens::active_sidebar_row_accent_bar()),
+                                    ),
                             )
                     })
                     .when(!(is_active && !is_sticky), |this| {
