@@ -80,8 +80,8 @@ pub fn settings_button_hover_shadow() -> Vec<BoxShadow> {
 pub fn active_tab_pill_background() -> Background {
     linear_gradient(
         90.,
-        linear_color_stop(rgba(0xcba6f736).into(), 0.),
-        linear_color_stop(rgba(0x282c34d9).into(), 1.),
+        linear_color_stop(Hsla::from(rgba(0xcba6f736)), 0.),
+        linear_color_stop(Hsla::from(rgba(0x282c34d9)), 1.),
     )
 }
 
@@ -96,8 +96,8 @@ pub fn active_tab_pill_shadow() -> Vec<BoxShadow> {
 pub fn active_sidebar_row_background() -> Background {
     linear_gradient(
         90.,
-        linear_color_stop(rgba(0xcba6f738).into(), 0.),
-        linear_color_stop(rgba(0x282c34cc).into(), 1.),
+        linear_color_stop(Hsla::from(rgba(0xcba6f738)), 0.),
+        linear_color_stop(Hsla::from(rgba(0x282c34cc)), 1.),
     )
 }
 
