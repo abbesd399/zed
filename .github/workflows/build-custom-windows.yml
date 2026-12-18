@@ -1,0 +1,150 @@
+name: Build Custom Zed (Windows)
+
+on:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_RELEASE_DEBUG: 0
+
+jobs:
+  build-windows:
+    name: Build Release zed.exe (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 180
+
+    steps:
+      - name: Reclaim free disk space
+        shell: pwsh
+        run: |
+          $before = [math]::Round((Get-PSDrive C).Free / 1GB, 2)
+          Write-Host "Free disk space before cleanup: $before GB"
+
+          $pathsToRemove = @(
+            "C:\Android",
+            "C:\Program Files (x86)\Android",
+            "C:\Program Files\dotnet",
+            "C:\SeleniumWebDrivers",
+            "C:\tools",
+            "C:\msys64",
+            "C:\hostedtoolcache\windows\Python",
+            "C:\hostedtoolcache\windows\PyPy",
+            "C:\hostedtoolcache\windows\Ruby",
+            "C:\hostedtoolcache\windows\go",
+            "C:\hostedtoolcache\windows\Java",
+            "C:\hostedtoolcache\windows\CodeQL",
+            "C:\hostedtoolcache\windows\node"
+          )
+
+          foreach ($path in $pathsToRemove) {
+            if (Test-Path -LiteralPath $path) {
+              Write-Host "Removing $path ..."
+              Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction SilentlyContinue
+            }
+          }
+
+          $after = [math]::Round((Get-PSDrive C).Free / 1GB, 2)
+          Write-Host "Free disk space after cleanup: $after GB (reclaimed $([math]::Round($after - $before, 2)) GB)"
+
+      - name: Enable Git long paths
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure MSVC Spectre-mitigated libraries are available
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path -LiteralPath $vswhere) {
+            $vsPath = & $vswhere -latest -property installationPath
+            if ($vsPath) {
+              $spectreLibs = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC\*\lib\spectre\x64" -ErrorAction SilentlyContinue
+              if (-not $spectreLibs) {
+                Write-Host "Spectre-mitigated libraries not detected; installing component..."
+                $vsInstaller = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vs_installer.exe"
+                $setupExe = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\setup.exe"
+                $installer = if (Test-Path -LiteralPath $vsInstaller) { $vsInstaller } else { $setupExe }
+                if (Test-Path -LiteralPath $installer) {
+                  $proc = Start-Process -FilePath $installer -ArgumentList @(
+                    "modify",
+                    "--installPath", "`"$vsPath`"",
+                    "--add", "Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre",
+                    "--quiet",
+                    "--norestart",
+                    "--nocache",
+                    "--wait"
+                  ) -Wait -PassThru
+                  Write-Host "Visual Studio Installer exited with code $($proc.ExitCode)"
+                  if ($proc.ExitCode -notin @(0, 3010)) {
+                    throw "Visual Studio Installer failed with exit code $($proc.ExitCode)"
+                  }
+                }
+                $spectreLibs = Get-ChildItem -Path "$vsPath\VC\Tools\MSVC\*\lib\spectre\x64" -ErrorAction SilentlyContinue
+                if (-not $spectreLibs) {
+                  throw "MSVC Spectre-mitigated libraries still missing after installer step."
+                }
+              } else {
+                Write-Host "Spectre-mitigated libraries already present."
+              }
+            }
+          }
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        uses: dtolnay/rust-toolchain@master
+
+      - name: Cache Cargo dependencies and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release zed.exe
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (-not (Test-Path -LiteralPath $vswhere)) {
+            throw "vswhere.exe not found at $vswhere"
+          }
+          $vsPath = & $vswhere -latest -property installationPath
+          if (-not $vsPath) {
+            throw "Visual Studio installation path not found via vswhere.exe"
+          }
+          $vsDevShell = Join-Path $vsPath "Common7\Tools\Launch-VsDevShell.ps1"
+          if (-not (Test-Path -LiteralPath $vsDevShell)) {
+            throw "Launch-VsDevShell.ps1 not found at $vsDevShell"
+          }
+          $arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
+            "X64" { "amd64" }
+            "Arm64" { "arm64" }
+            default { "amd64" }
+          }
+          Push-Location
+          & $vsDevShell -Arch $arch -HostArch $arch
+          Pop-Location
+
+          cargo build --locked --release --package zed
+          if ($LASTEXITCODE -ne 0) {
+            throw "cargo build failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Verify build output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath "target\release\zed.exe")) {
+            throw "Expected target\release\zed.exe was not produced."
+          }
+          Get-Item "target\release\zed.exe" | Select-Object FullName, Length
+          $free = [math]::Round((Get-PSDrive C).Free / 1GB, 2)
+          Write-Host "Remaining free disk space: $free GB"
+
+      - name: Upload zed.exe and custom-config artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zed-custom-ui-windows
+          path: |
+            target/release/zed.exe
+            target/release/conpty.dll
+            target/release/x64/OpenConsole.exe
+            custom-config/
+          if-no-files-found: warn
