@@ -93,8 +93,22 @@ jobs:
             }
           }
 
+      - name: Read Rust channel from rust-toolchain.toml
+        id: rust-toolchain
+        shell: pwsh
+        run: |
+          $content = Get-Content -Raw -LiteralPath "rust-toolchain.toml"
+          if ($content -match '(?m)^\s*channel\s*=\s*"([^"]+)"') {
+            "channel=$($Matches[1])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "Detected Rust toolchain channel: $($Matches[1])"
+          } else {
+            throw "Failed to parse toolchain channel from rust-toolchain.toml"
+          }
+
       - name: Install Rust toolchain from rust-toolchain.toml
         uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ steps.rust-toolchain.outputs.channel }}
 
       - name: Cache Cargo dependencies and build artifacts
         uses: Swatinem/rust-cache@v2
