@@ -1,0 +1,26 @@
+[
+  {
+    "label": "Run Active File",
+    "command": "if (-not ${env:ZED_FILE}) { Write-Error 'No active file to compile and run.'; exit 1 }; Set-Location -LiteralPath ${env:ZED_DIRNAME}; $out = Join-Path ${env:ZED_DIRNAME} (${env:ZED_STEM} + '.exe'); & g++ ${env:ZED_FILE} -o $out; if ($LASTEXITCODE -eq 0) { & $out }",
+    "args": [],
+    "cwd": "$ZED_DIRNAME",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "reveal_target": "dock",
+    "hide": "never",
+    "save": "current",
+    "shell": {
+      "with_arguments": {
+        "program": "powershell.exe",
+        "args": [
+          "-NoLogo",
+          "-NoProfile"
+        ],
+        "title_override": "TERMINAL"
+      }
+    },
+    "show_summary": false,
+    "show_command": false
+  }
+]

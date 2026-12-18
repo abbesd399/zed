@@ -1,0 +1,138 @@
+{
+  "theme": "Custom Violet Dark",
+  "base_keymap": "VSCode",
+  "auto_update": false,
+  "ui_font_family": "Segoe UI",
+  "ui_font_size": 14,
+  "buffer_font_family": "JetBrainsMono NFM",
+  "buffer_font_size": 13.5,
+  "buffer_line_height": "comfortable",
+  "bottom_dock_layout": "contained",
+  "status_bar": {
+    "experimental.show": false
+  },
+  "title_bar": {
+    "show": "always",
+    "show_branch_status_icon": false,
+    "show_onboarding_banner": false,
+    "show_user_picture": false,
+    "show_branch_name": false,
+    "show_worktree_name": false,
+    "show_project_items": true,
+    "show_sign_in": false,
+    "show_user_menu": false,
+    "show_menus": false
+  },
+  "toolbar": {
+    "breadcrumbs": false,
+    "quick_actions": false,
+    "selections_menu": false,
+    "agent_review": false,
+    "code_actions": false
+  },
+  "tab_bar": {
+    "show": true,
+    "show_nav_history_buttons": false,
+    "show_tab_bar_buttons": true
+  },
+  "tabs": {
+    "file_icons": true,
+    "git_status": false,
+    "close_position": "right",
+    "show_diagnostics": "off",
+    "show_close_button": "hover"
+  },
+  "minimap": {
+    "show": "never"
+  },
+  "gutter": {
+    "line_numbers": true,
+    "min_line_number_digits": 3,
+    "runnables": false,
+    "breakpoints": false,
+    "bookmarks": false,
+    "folds": false
+  },
+  "git": {
+    "git_gutter": "hide",
+    "inline_blame": {
+      "enabled": false
+    }
+  },
+  "indent_guides": {
+    "enabled": false
+  },
+  "inline_code_actions": false,
+  "show_edit_predictions": false,
+  "scrollbar": {
+    "show": "auto",
+    "git_diff": false,
+    "search_results": false,
+    "selected_text": false,
+    "selected_symbol": false,
+    "diagnostics": "none",
+    "cursors": false
+  },
+  "project_panel": {
+    "button": false,
+    "dock": "right",
+    "starts_open": true,
+    "default_width": 230,
+    "entry_spacing": "comfortable",
+    "file_icons": true,
+    "folder_indicator": "icon",
+    "git_status": false,
+    "git_status_indicator": false,
+    "diagnostic_badges": false,
+    "show_diagnostics": "off",
+    "indent_size": 16,
+    "indent_guides": {
+      "show": "never"
+    },
+    "sticky_scroll": false
+  },
+  "outline_panel": {
+    "button": false
+  },
+  "git_panel": {
+    "button": false,
+    "starts_open": false
+  },
+  "collaboration_panel": {
+    "button": false
+  },
+  "agent": {
+    "button": false,
+    "threads_sidebar": {
+      "auto_open": false
+    }
+  },
+  "debugger": {
+    "button": false
+  },
+  "diagnostics": {
+    "button": false
+  },
+  "terminal": {
+    "button": false,
+    "dock": "bottom",
+    "starts_open": true,
+    "default_height": 220,
+    "font_family": "JetBrainsMono NFM",
+    "font_size": 13,
+    "line_height": "comfortable",
+    "cursor_shape": "bar",
+    "toolbar": {
+      "breadcrumbs": false
+    },
+    "shell": {
+      "with_arguments": {
+        "program": "powershell.exe",
+        "args": [
+          "-NoLogo"
+        ],
+        "title_override": "TERMINAL"
+      }
+    }
+  }
+}
