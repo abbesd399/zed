@@ -429,6 +429,8 @@ pub struct Pane {
     >,
     render_tab_bar: Rc<dyn Fn(&mut Pane, &mut Window, &mut Context<Pane>) -> AnyElement>,
     show_tab_bar_buttons: bool,
+    // CUSTOM_UI: allow docked terminal panes to render tab bar on panel_background.
+    use_panel_tab_bar_background: bool,
     max_tabs: Option<NonZeroUsize>,
     use_max_tabs: bool,
     _subscriptions: Vec<Subscription>,
@@ -605,6 +607,7 @@ impl Pane {
             render_tab_bar_buttons: Rc::new(default_render_tab_bar_buttons),
             render_tab_bar: Rc::new(Self::render_tab_bar),
             show_tab_bar_buttons: TabBarSettings::get_global(cx).show_tab_bar_buttons,
+            use_panel_tab_bar_background: false,
             display_nav_history_buttons: Some(
                 TabBarSettings::get_global(cx).show_nav_history_buttons,
             ),
@@ -865,6 +868,16 @@ impl Pane {
             ) -> (Option<AnyElement>, Option<AnyElement>),
     {
         self.render_tab_bar_buttons = Rc::new(render);
+        cx.notify();
+    }
+
+    // CUSTOM_UI: allow docked terminal panes to render tab bar on panel_background.
+    pub fn set_use_panel_tab_bar_background(
+        &mut self,
+        use_panel_background: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.use_panel_tab_bar_background = use_panel_background;
         cx.notify();
     }
 
@@ -2821,6 +2834,8 @@ impl Pane {
 
         let knockout_item_color = if is_active {
             cx.theme().colors().tab_active_background
+        } else if self.use_panel_tab_bar_background {
+            cx.theme().colors().panel_background
         } else {
             cx.theme().colors().tab_bar_background
         };
@@ -3018,7 +3033,12 @@ impl Pane {
                     end_slot_tooltip_text = "Unpin Tab";
                     IconButton::new("unpin tab", IconName::Pin)
                         .shape(IconButtonShape::Square)
-                        .icon_color(Color::Muted)
+                        .icon_color(if is_active {
+                            Color::Custom(custom_ui_tokens::active_pill_text())
+                        } else {
+                            Color::Muted
+                        })
+                        .hover_color(Color::Custom(gpui::white()))
                         .size(ButtonSize::None)
                         .icon_size(IconSize::Small)
                         .on_click(cx.listener(move |pane, _, window, cx| {
@@ -3042,7 +3062,13 @@ impl Pane {
                         ShowCloseButton::Hidden => return this,
                     }
                     .shape(IconButtonShape::Square)
-                    .icon_color(Color::Muted)
+                    // CUSTOM_UI: render active tab close icon in crisp off-white and brighten on hover.
+                    .icon_color(if is_active {
+                        Color::Custom(custom_ui_tokens::active_pill_text())
+                    } else {
+                        Color::Muted
+                    })
+                    .hover_color(Color::Custom(gpui::white()))
                     .size(ButtonSize::None)
                     .icon_size(IconSize::Small)
                     .on_click(cx.listener(move |pane, _, window, cx| {
@@ -3627,7 +3653,7 @@ impl Pane {
     ) -> AnyElement {
         let tab_bar = self
             .configure_tab_bar_start(
-                TabBar::new("tab_bar"),
+                TabBar::new("tab_bar").use_panel_background(self.use_panel_tab_bar_background),
                 navigate_backward,
                 navigate_forward,
                 window,
@@ -3665,7 +3691,8 @@ impl Pane {
     ) -> AnyElement {
         let pinned_tab_bar = self
             .configure_tab_bar_start(
-                TabBar::new("pinned_tab_bar"),
+                TabBar::new("pinned_tab_bar")
+                    .use_panel_background(self.use_panel_tab_bar_background),
                 navigate_backward,
                 navigate_forward,
                 window,
@@ -3685,11 +3712,13 @@ impl Pane {
             .flex_none()
             .child(pinned_tab_bar)
             .child(
-                TabBar::new("unpinned_tab_bar").child(self.render_unpinned_tabs_container(
-                    unpinned_tabs,
-                    tab_count,
-                    cx,
-                )),
+                TabBar::new("unpinned_tab_bar")
+                    .use_panel_background(self.use_panel_tab_bar_background)
+                    .child(self.render_unpinned_tabs_container(
+                        unpinned_tabs,
+                        tab_count,
+                        cx,
+                    )),
             )
             .into_any_element()
     }

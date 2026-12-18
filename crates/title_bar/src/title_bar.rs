@@ -323,6 +323,28 @@ impl Render for TitleBar {
                 .into_any_element(),
         );
 
+        let sidebar = self
+            .multi_workspace
+            .as_ref()
+            .and_then(|mw| mw.upgrade())
+            .map(|mw| mw.read(cx).sidebar_render_state(cx))
+            .unwrap_or_default();
+        if !show_menus
+            && PlatformStyle::platform() == PlatformStyle::Windows
+            && !window.is_fullscreen()
+            && !window.is_simple_fullscreen()
+            && !(sidebar.open && sidebar.side == workspace::SidebarSide::Right)
+        {
+            // CUSTOM_UI: balance PlatformTitleBar's left pl_2() (~8px) vs right WindowsWindowControls (108px) so the project pill stays dead-center.
+            children.push(
+                div()
+                    .w(px(100.))
+                    .min_w_0()
+                    .flex_shrink_1()
+                    .into_any_element(),
+            );
+        }
+
         children.push(
             h_flex()
                 .flex_none()

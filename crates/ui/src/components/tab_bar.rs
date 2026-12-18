@@ -11,6 +11,8 @@ pub struct TabBar {
     children: SmallVec<[AnyElement; 2]>,
     end_children: SmallVec<[AnyElement; 2]>,
     scroll_handle: Option<ScrollHandle>,
+    // CUSTOM_UI: allow docked terminal panes to render on panel_background without a bottom divider.
+    use_panel_background: bool,
 }
 
 impl TabBar {
@@ -21,7 +23,14 @@ impl TabBar {
             children: SmallVec::new(),
             end_children: SmallVec::new(),
             scroll_handle: None,
+            use_panel_background: false,
         }
+    }
+
+    // CUSTOM_UI: allow docked terminal panes to render tab bar on panel_background without a bottom divider.
+    pub fn use_panel_background(mut self, use_panel_background: bool) -> Self {
+        self.use_panel_background = use_panel_background;
+        self
     }
 
     pub fn track_scroll(mut self, scroll_handle: &ScrollHandle) -> Self {
@@ -91,6 +100,13 @@ impl ParentElement for TabBar {
 
 impl RenderOnce for TabBar {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        // CUSTOM_UI: render terminal tab bars on panel_background without a bottom border.
+        let tab_bar_bg = if self.use_panel_background {
+            cx.theme().colors().panel_background
+        } else {
+            cx.theme().colors().tab_bar_background
+        };
+
         div()
             .id(self.id)
             .group("tab_bar")
@@ -98,7 +114,7 @@ impl RenderOnce for TabBar {
             .flex_none()
             .w_full()
             .h(Tab::container_height(cx))
-            .bg(cx.theme().colors().tab_bar_background)
+            .bg(tab_bar_bg)
             .when(!self.start_children.is_empty(), |this| {
                 this.child(
                     // CUSTOM_UI: remove harsh vertical slot dividers in tab bar.
@@ -106,8 +122,9 @@ impl RenderOnce for TabBar {
                         .flex_none()
                         .gap(DynamicSpacing::Base04.rems(cx))
                         .px(DynamicSpacing::Base06.rems(cx))
-                        .border_b_1()
-                        .border_color(cx.theme().colors().border)
+                        .when(!self.use_panel_background, |this| {
+                            this.border_b_1().border_color(cx.theme().colors().border)
+                        })
                         .children(self.start_children),
                 )
             })
@@ -117,15 +134,17 @@ impl RenderOnce for TabBar {
                     .flex_1()
                     .h_full()
                     .overflow_x_hidden()
-                    .child(
-                        div()
-                            .absolute()
-                            .top_0()
-                            .left_0()
-                            .size_full()
-                            .border_b_1()
-                            .border_color(cx.theme().colors().border),
-                    )
+                    .when(!self.use_panel_background, |this| {
+                        this.child(
+                            div()
+                                .absolute()
+                                .top_0()
+                                .left_0()
+                                .size_full()
+                                .border_b_1()
+                                .border_color(cx.theme().colors().border),
+                        )
+                    })
                     .child(
                         h_flex()
                             .id("tabs")
@@ -144,8 +163,9 @@ impl RenderOnce for TabBar {
                         .flex_none()
                         .gap(DynamicSpacing::Base04.rems(cx))
                         .px(DynamicSpacing::Base06.rems(cx))
-                        .border_color(cx.theme().colors().border)
-                        .border_b_1()
+                        .when(!self.use_panel_background, |this| {
+                            this.border_color(cx.theme().colors().border).border_b_1()
+                        })
                         .children(self.end_children),
                 )
             })

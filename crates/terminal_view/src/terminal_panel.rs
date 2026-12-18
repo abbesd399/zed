@@ -115,6 +115,8 @@ impl TerminalPanel {
         cx: &mut Context<Self>,
     ) {
         terminal_pane.update(cx, |pane, cx| {
+            // CUSTOM_UI: use panel_background without bottom divider on terminal pane tab bars.
+            pane.set_use_panel_tab_bar_background(true, cx);
             pane.set_render_tab_bar_buttons(cx, move |pane, _window, cx| {
                 let split_context = pane
                     .active_item()
@@ -1379,6 +1381,8 @@ pub fn new_terminal_pane(
         pane.display_nav_history_buttons(None);
         pane.set_should_display_tab_bar(|_, _| true);
         pane.set_zoom_out_on_close(false);
+        // CUSTOM_UI: use panel_background without bottom divider on terminal pane tab bars.
+        pane.set_use_panel_tab_bar_background(true, cx);
 
         let split_closure_terminal_panel = terminal_panel.downgrade();
         pane.set_can_split(Some(Arc::new(move |pane, dragged_item, _window, cx| {

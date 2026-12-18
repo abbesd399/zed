@@ -6146,7 +6146,8 @@ impl ProjectPanel {
             .px_2()
             .gap_1()
             .items_center()
-            .bg(cx.theme().colors().tab_bar_background)
+            // CUSTOM_UI: match right sidebar header background to panel_background (#282c34) per screenshot.
+            .bg(cx.theme().colors().panel_background)
             .border_b_1()
             .border_color(cx.theme().colors().border)
             .child(

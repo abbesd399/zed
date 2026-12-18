@@ -102,7 +102,31 @@ jobs:
       - name: Build release zed.exe
         shell: pwsh
         run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (-not (Test-Path -LiteralPath $vswhere)) {
+            throw "vswhere.exe not found at $vswhere"
+          }
+          $vsPath = & $vswhere -latest -property installationPath
+          if (-not $vsPath) {
+            throw "Visual Studio installation path not found via vswhere.exe"
+          }
+          $vsDevShell = Join-Path $vsPath "Common7\Tools\Launch-VsDevShell.ps1"
+          if (-not (Test-Path -LiteralPath $vsDevShell)) {
+            throw "Launch-VsDevShell.ps1 not found at $vsDevShell"
+          }
+          $arch = switch ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture) {
+            "X64" { "amd64" }
+            "Arm64" { "arm64" }
+            default { "amd64" }
+          }
+          Push-Location
+          & $vsDevShell -Arch $arch -HostArch $arch
+          Pop-Location
+
           cargo build --locked --release --package zed
+          if ($LASTEXITCODE -ne 0) {
+            throw "cargo build failed with exit code $LASTEXITCODE"
+          }
 
       - name: Verify build output
         shell: pwsh
