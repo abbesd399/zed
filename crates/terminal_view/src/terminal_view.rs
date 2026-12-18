@@ -1597,7 +1597,8 @@ impl Item for TerminalView {
                 div()
                     .relative()
                     .child(
-                        Label::new(title)
+                        // CUSTOM_UI: uppercase terminal tab titles to match bottom panel style.
+                        Label::new(title.to_uppercase())
                             .single_line()
                             .color(params.text_color())
                             .when(self.is_renaming(), |this| this.alpha(0.)),

@@ -23,7 +23,7 @@ use task::{RevealStrategy, RevealTarget, Shell, ShellBuilder, SpawnInTerminal, T
 use terminal::{Terminal, terminal_settings::TerminalSettings};
 use ui::{
     ButtonLike, Clickable, CommonAnimationExt, ContextMenu, FluentBuilder, PopoverMenu,
-    SplitButton, Toggleable, Tooltip, prelude::*,
+    SplitButton, Toggleable, Tooltip, custom_ui_tokens, prelude::*,
 };
 use util::{ResultExt, TryFutureExt, defer};
 use workspace::{
@@ -115,28 +115,30 @@ impl TerminalPanel {
         cx: &mut Context<Self>,
     ) {
         terminal_pane.update(cx, |pane, cx| {
-            pane.set_render_tab_bar_buttons(cx, move |pane, window, cx| {
+            pane.set_render_tab_bar_buttons(cx, move |pane, _window, cx| {
                 let split_context = pane
                     .active_item()
                     .and_then(|item| item.downcast::<TerminalView>())
                     .map(|terminal_view| terminal_view.read(cx).focus_handle.clone());
-                let has_focused_rename_editor = pane
-                    .active_item()
-                    .and_then(|item| item.downcast::<TerminalView>())
-                    .is_some_and(|view| view.read(cx).rename_editor_is_focused(window, cx));
-                if !pane.has_focus(window, cx)
-                    && !pane.context_menu_focused(window, cx)
-                    && !has_focused_rename_editor
-                {
-                    return (None, None);
-                }
+                // CUSTOM_UI: keep compact terminal controls (+, split, trash, maximize, close) visible with subtle hover states.
                 let focus_handle = pane.focus_handle(cx);
+                let has_items = pane.items_len() > 0;
                 let right_children = h_flex()
                     .gap(DynamicSpacing::Base02.rems(cx))
                     .child(
                         PopoverMenu::new("terminal-tab-bar-popover-menu")
                             .trigger_with_tooltip(
-                                IconButton::new("plus", IconName::Plus).icon_size(IconSize::Small),
+                                IconButton::new("plus", IconName::Plus)
+                                    .icon_size(IconSize::Small)
+                                    .icon_color(Color::Custom(
+                                        custom_ui_tokens::inactive_muted_text(),
+                                    ))
+                                    .hover_color(Color::Custom(
+                                        custom_ui_tokens::lavender_accent(),
+                                    ))
+                                    .hover_background(
+                                        custom_ui_tokens::settings_button_hover_background(),
+                                    ),
                                 Tooltip::text("New…"),
                             )
                             .anchor(Anchor::TopRight)
@@ -165,7 +167,16 @@ impl TerminalPanel {
                         PopoverMenu::new("terminal-pane-tab-bar-split")
                             .trigger_with_tooltip(
                                 IconButton::new("terminal-pane-split", IconName::Split)
-                                    .icon_size(IconSize::Small),
+                                    .icon_size(IconSize::Small)
+                                    .icon_color(Color::Custom(
+                                        custom_ui_tokens::inactive_muted_text(),
+                                    ))
+                                    .hover_color(Color::Custom(
+                                        custom_ui_tokens::lavender_accent(),
+                                    ))
+                                    .hover_background(
+                                        custom_ui_tokens::settings_button_hover_background(),
+                                    ),
                                 Tooltip::text("Split Pane"),
                             )
                             .anchor(Anchor::TopRight)
@@ -186,10 +197,39 @@ impl TerminalPanel {
                                 }
                             }),
                     )
+                    .child(
+                        IconButton::new("kill-terminal", IconName::Trash)
+                            .icon_size(IconSize::Small)
+                            .icon_color(Color::Custom(custom_ui_tokens::inactive_muted_text()))
+                            .hover_color(Color::Custom(custom_ui_tokens::lavender_accent()))
+                            .hover_background(
+                                custom_ui_tokens::settings_button_hover_background(),
+                            )
+                            .disabled(!has_items)
+                            .on_click(cx.listener(|pane, _, window, cx| {
+                                if pane.items_len() > 0 {
+                                    pane.close_active_item(
+                                        &pane::CloseActiveItem {
+                                            save_intent: None,
+                                            close_pinned: true,
+                                        },
+                                        window,
+                                        cx,
+                                    )
+                                    .detach_and_log_err(cx);
+                                }
+                            }))
+                            .tooltip(Tooltip::text("Kill Terminal")),
+                    )
                     .child({
                         let zoomed = pane.is_zoomed();
                         IconButton::new("toggle_zoom", IconName::Maximize)
                             .icon_size(IconSize::Small)
+                            .icon_color(Color::Custom(custom_ui_tokens::inactive_muted_text()))
+                            .hover_color(Color::Custom(custom_ui_tokens::lavender_accent()))
+                            .hover_background(
+                                custom_ui_tokens::settings_button_hover_background(),
+                            )
                             .toggle_state(zoomed)
                             .selected_icon(IconName::Minimize)
                             .on_click(cx.listener(|pane, _, window, cx| {
@@ -203,6 +243,22 @@ impl TerminalPanel {
                                 )
                             })
                     })
+                    .child(
+                        IconButton::new("close-terminal-panel", IconName::Close)
+                            .icon_size(IconSize::Small)
+                            .icon_color(Color::Custom(custom_ui_tokens::inactive_muted_text()))
+                            .hover_color(Color::Custom(custom_ui_tokens::lavender_accent()))
+                            .hover_background(
+                                custom_ui_tokens::settings_button_hover_background(),
+                            )
+                            .on_click(|_, window, cx| {
+                                window.dispatch_action(
+                                    workspace::ToggleBottomDock.boxed_clone(),
+                                    cx,
+                                );
+                            })
+                            .tooltip(Tooltip::text("Close Panel")),
+                    )
                     .into_any_element()
                     .into();
                 (None, right_children)

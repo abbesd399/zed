@@ -9,6 +9,8 @@
 
 pub mod component_prelude;
 mod components;
+// CUSTOM_UI: expose centralized custom UI style tokens
+pub mod custom_ui_tokens;
 pub mod prelude;
 mod styles;
 mod traits;

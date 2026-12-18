@@ -15,8 +15,9 @@ pub use platform_title_bar::{
     ShowNextWindowTab, ShowPreviousWindowTab,
 };
 use platform_title_bar::{SystemWindowTabs, TitleBarSettings};
+// CUSTOM_UI: trim unused titlebar imports after simplifying to 3-slot minimal layout.
 use project::{
-    WorktreePaths, delta_checkout_short_name, linked_worktree_short_name, repo_identity_path,
+    WorktreePaths, delta_checkout_short_name, repo_identity_path,
 };
 
 #[cfg(not(target_os = "macos"))]
@@ -30,27 +31,23 @@ use client::{Client, UserStore, zed_urls};
 use command_palette_hooks::CommandPaletteFilter;
 
 use gpui::{
-    Action, Anchor, Animation, AnimationExt, AnyElement, AnyView, App, Context, Element, Entity,
-    Focusable, InteractiveElement, IntoElement, MouseButton, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Subscription, TaskExt, WeakEntity, Window, actions, div,
-    pulsating_between,
+    Action, Anchor, AnyElement, AnyView, App, Context, Element, Entity, Focusable,
+    InteractiveElement, IntoElement, MouseButton, ParentElement, Render, StatefulInteractiveElement,
+    Styled, Subscription, TaskExt, WeakEntity, Window, actions, div,
 };
 use onboarding_banner::OnboardingBanner;
-use project::{
-    Project, git_store::GitStoreEvent, project_settings::ProjectSettings,
-    trusted_worktrees::TrustedWorktrees,
-};
+use project::{Project, git_store::GitStoreEvent, trusted_worktrees::TrustedWorktrees};
 use remote::RemoteConnectionOptions;
 use settings::{Settings as _, SettingsStore};
 
 use std::any::TypeId;
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
 use theme::ActiveTheme;
 use ui::{
     Avatar, ButtonLike, ContextMenu, ContextMenuEntry, IconWithIndicator, Indicator, PopoverMenu,
-    PopoverMenuHandle, TintColor, Tooltip, prelude::*, utils::platform_title_bar_height,
+    PopoverMenuHandle, TintColor, Tooltip, Vector, VectorName, custom_ui_tokens, prelude::*,
+    utils::platform_title_bar_height,
 };
 use update_version::UpdateVersion;
 use util::ResultExt;
@@ -224,6 +221,8 @@ pub struct TitleBar {
     multi_workspace: Option<WeakEntity<MultiWorkspace>>,
     application_menu: Option<Entity<ApplicationMenu>>,
     _subscriptions: Vec<Subscription>,
+    // CUSTOM_UI: retain banner field without dead_code warning in minimal title bar.
+    #[allow(dead_code)]
     banner: Option<Entity<OnboardingBanner>>,
     update_version: Entity<UpdateVersion>,
     screen_share_popover_handle: PopoverMenuHandle<ContextMenu>,
@@ -247,18 +246,15 @@ impl Render for TitleBar {
 
         let title_bar_settings = *TitleBarSettings::get_global(cx);
         let button_layout = title_bar_settings.button_layout;
-        let is_git_enabled = ProjectSettings::get_global(cx).git.enabled.status;
 
         let show_menus = show_menus(cx);
 
         let mut children = <ArrayVec<_, 5>>::new();
 
         let mut project_name = None;
-        let mut repository = None;
-        let mut linked_worktree_name = None;
         if let Some(worktree) = self.effective_active_worktree(cx) {
             let path_style = worktree.read(cx).path_style();
-            repository = self.get_repository_for_worktree(&worktree, path_style, cx);
+            let repository = self.get_repository_for_worktree(&worktree, path_style, cx);
             let worktree_abs_path = worktree.read(cx).abs_path();
             project_name = worktree
                 .read(cx)
@@ -274,21 +270,6 @@ impl Render for TitleBar {
                     Some((source_path, _)) => source_path,
                     None => repo_identity_path(&repo.common_dir_abs_path, path_style),
                 };
-                linked_worktree_name = delta_checkout
-                    .as_ref()
-                    .map(|(_, worktree_name)| worktree_name.clone())
-                    .or_else(|| {
-                        linked_worktree_short_name(
-                            repo.linked_worktree_anchor_path(),
-                            repo.work_directory_abs_path.as_ref(),
-                            path_style,
-                        )
-                    })
-                    .or_else(|| {
-                        repo.is_linked_worktree()
-                            .then_some(project_name.clone())
-                            .flatten()
-                    });
 
                 let display_name =
                     if path_style.extension(identity) == Some(std::ffi::OsStr::new("git")) {
@@ -325,106 +306,68 @@ impl Render for TitleBar {
             }
         }
 
+        // CUSTOM_UI: minimal 3-slot title bar (left app icon, centered project pill, right Settings gear).
         children.push(
             h_flex()
+                .flex_1()
                 .h_full()
-                .gap_0p5()
-                .map(|title_bar| {
-                    let mut render_project_items = title_bar_settings.show_branch_name
-                        || title_bar_settings.show_project_items;
-                    title_bar
-                        .when_some(
-                            self.application_menu.clone().filter(|_| !show_menus),
-                            |title_bar, menu| {
-                                // Hide the project/branch items to make room when the
-                                // menu bar is expanded -- except in accessible mode,
-                                // where the menu bar is always expanded but those
-                                // controls must still remain reachable.
-                                render_project_items &= !menu
-                                    .update(cx, |menu, cx| menu.all_menus_shown(cx))
-                                    || cx.accessible_mode();
-                                title_bar.child(menu)
-                            },
-                        )
-                        .children(self.render_restricted_mode(cx))
-                        .when(render_project_items, |title_bar| {
-                            title_bar
-                                .when(title_bar_settings.show_project_items, |title_bar| {
-                                    title_bar
-                                        .children(self.render_project_host(cx))
-                                        .child(self.render_project_name(project_name, window, cx))
-                                })
-                                .when_some(
-                                    repository.filter(|_| is_git_enabled),
-                                    |title_bar, repository| {
-                                        title_bar.children(self.render_worktree_and_branch(
-                                            repository,
-                                            linked_worktree_name,
-                                            cx,
-                                        ))
-                                    },
-                                )
-                        })
-                })
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                .items_center()
+                .justify_start()
+                .pl_2()
+                .child(
+                    Vector::square(VectorName::ZedLogo, rems_from_px(15.))
+                        .color(Color::Custom(custom_ui_tokens::inactive_muted_text())),
+                )
                 .into_any_element(),
         );
 
-        children.push(self.render_collaborator_list(window, cx).into_any_element());
-
-        if title_bar_settings.show_onboarding_banner {
-            if let Some(banner) = &self.banner {
-                children.push(banner.clone().into_any_element())
-            }
-        }
-
-        let status = self.client.status();
-        let status = &*status.borrow();
-        let user = self.user_store.read(cx).current_user();
-        let is_signing_in = user.is_none()
-            && matches!(
-                status,
-                client::Status::Authenticating
-                    | client::Status::Authenticated
-                    | client::Status::Connecting
-            );
-        let is_signed_out_or_auth_error = user.is_none()
-            && matches!(
-                status,
-                client::Status::SignedOut | client::Status::AuthenticationError
-            );
+        children.push(
+            h_flex()
+                .flex_none()
+                .h_full()
+                .items_center()
+                .justify_center()
+                .child(self.render_project_name(project_name, window, cx))
+                .into_any_element(),
+        );
 
         children.push(
             h_flex()
+                .flex_1()
+                .h_full()
+                .items_center()
+                .justify_end()
                 .pr_1()
-                .gap_1()
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .child(self.render_call_controls(window, cx))
-                .children(self.render_connection_status(status, cx))
-                .child(self.update_version.clone())
-                .when(
-                    user.is_none()
-                        && is_signed_out_or_auth_error
-                        && TitleBarSettings::get_global(cx).show_sign_in,
-                    |this| this.child(self.render_sign_in_button(cx)),
+                .child(
+                    div()
+                        .rounded(custom_ui_tokens::pill_radius())
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .hover(|style| style.shadow(custom_ui_tokens::settings_button_hover_shadow()))
+                        .child(
+                            IconButton::new("open-settings", IconName::Settings)
+                                .icon_size(IconSize::Small)
+                                .icon_color(Color::Custom(custom_ui_tokens::lavender_accent()))
+                                .hover_color(Color::Custom(
+                                    custom_ui_tokens::root_title_lavender(),
+                                ))
+                                .hover_background(
+                                    custom_ui_tokens::settings_button_hover_background(),
+                                )
+                                .on_click(|_, window, cx| {
+                                    window.dispatch_action(
+                                        zed_actions::OpenSettings.boxed_clone(),
+                                        cx,
+                                    );
+                                })
+                                .tooltip(|_window, cx| {
+                                    Tooltip::for_action(
+                                        "Settings",
+                                        &zed_actions::OpenSettings,
+                                        cx,
+                                    )
+                                }),
+                        ),
                 )
-                .when(is_signing_in, |this| {
-                    this.child(
-                        Label::new("Signing in…")
-                            .size(LabelSize::Small)
-                            .color(Color::Muted)
-                            .with_animation(
-                                "signing-in",
-                                Animation::new(Duration::from_secs(2))
-                                    .repeat()
-                                    .with_easing(pulsating_between(0.4, 0.8)),
-                                |label, delta| label.alpha(delta),
-                            ),
-                    )
-                })
-                .when(TitleBarSettings::get_global(cx).show_user_menu, |this| {
-                    this.child(self.render_user_menu_button(cx))
-                })
                 .into_any_element(),
         );
 
@@ -860,35 +803,51 @@ impl TitleBar {
             .map(|mw| mw.read(cx).project_group_keys())
             .unwrap_or_default();
 
-        PopoverMenu::new("recent-projects-menu")
-            .menu(move |window, cx| {
-                Some(recent_projects::RecentProjects::popover(
-                    workspace.clone(),
-                    window_project_groups.clone(),
-                    None,
-                    focus_handle.clone(),
-                    window,
-                    cx,
-                ))
-            })
-            .trigger_with_tooltip(
-                Button::new("project_name_trigger", display_name)
-                    .label_size(LabelSize::Small)
-                    .tab_index(0isize)
-                    .when(self.worktree_count(cx) > 1, |this| {
-                        this.end_icon(
-                            Icon::new(IconName::ChevronDown)
-                                .size(IconSize::XSmall)
-                                .color(Color::Muted),
-                        )
+        // CUSTOM_UI: detached rounded lavender pill for the centered project title.
+        div()
+            .rounded(custom_ui_tokens::pill_radius())
+            .border(custom_ui_tokens::pill_border_width())
+            .border_color(custom_ui_tokens::title_pill_border())
+            .bg(custom_ui_tokens::title_pill_background())
+            .shadow(custom_ui_tokens::title_pill_shadow())
+            .px_2()
+            .h(px(24.))
+            .flex()
+            .items_center()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(
+                PopoverMenu::new("recent-projects-menu")
+                    .menu(move |window, cx| {
+                        Some(recent_projects::RecentProjects::popover(
+                            workspace.clone(),
+                            window_project_groups.clone(),
+                            None,
+                            focus_handle.clone(),
+                            window,
+                            cx,
+                        ))
                     })
-                    .selected_style(ButtonStyle::Tinted(TintColor::Accent))
-                    .when(!is_project_selected, |s| s.color(Color::Muted)),
-                move |_window, cx| {
-                    Tooltip::for_action("Recent Projects", &zed_actions::OpenRecent::default(), cx)
-                },
+                    .trigger_with_tooltip(
+                        Button::new("project_name_trigger", display_name)
+                            .style(ButtonStyle::Transparent)
+                            .label_size(LabelSize::Small)
+                            .tab_index(0isize)
+                            .selected_style(ButtonStyle::Tinted(TintColor::Accent))
+                            .color(if is_project_selected {
+                                Color::Custom(custom_ui_tokens::active_pill_text())
+                            } else {
+                                Color::Muted
+                            }),
+                        move |_window, cx| {
+                            Tooltip::for_action(
+                                "Recent Projects",
+                                &zed_actions::OpenRecent::default(),
+                                cx,
+                            )
+                        },
+                    )
+                    .anchor(gpui::Anchor::TopLeft),
             )
-            .anchor(gpui::Anchor::TopLeft)
             .into_any_element()
     }
 
@@ -943,6 +902,8 @@ impl TitleBar {
             .anchor(gpui::Anchor::TopLeft)
     }
 
+    // CUSTOM_UI: retain branch widget helper without dead_code warning in minimal title bar.
+    #[allow(dead_code)]
     fn render_worktree_and_branch(
         &self,
         repository: Entity<project::git_store::Repository>,
@@ -1164,6 +1125,8 @@ impl TitleBar {
             .log_err();
     }
 
+    // CUSTOM_UI: retain connection status helper without dead_code warning in minimal title bar.
+    #[allow(dead_code)]
     fn render_connection_status(
         &self,
         status: &client::Status,

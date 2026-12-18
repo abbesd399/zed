@@ -62,7 +62,8 @@ use theme_settings::ThemeSettings;
 use ui::{
     ContextMenu, DecoratedIcon, IconDecoration, IconDecorationKind, IndentGuideColors,
     IndentGuideLayout, Indicator, KeyBinding, ListItem, ListItemSpacing, ProjectEmptyState,
-    ScrollAxes, ScrollableHandle, Scrollbars, StickyCandidate, Tooltip, WithScrollbar, prelude::*,
+    ScrollAxes, ScrollableHandle, Scrollbars, StickyCandidate, Tab, Tooltip, WithScrollbar,
+    custom_ui_tokens, prelude::*,
 };
 use util::{
     ResultExt, TryFutureExt,
@@ -81,6 +82,7 @@ use workspace::{
 };
 use worktree::CreatedEntry;
 use zed_actions::{
+    Extensions,
     project_panel::{Toggle, ToggleFocus},
     workspace::OpenWithSystem,
 };
@@ -6135,6 +6137,48 @@ impl ProjectPanel {
         false
     }
 
+    // CUSTOM_UI: compact 2-icon top header (Explorer active lavender + Extensions) matching tab bar height.
+    fn render_custom_header(&self, cx: &Context<Self>) -> impl IntoElement {
+        h_flex()
+            .flex_none()
+            .w_full()
+            .h(Tab::container_height(cx))
+            .px_2()
+            .gap_1()
+            .items_center()
+            .border_b_1()
+            .border_color(cx.theme().colors().border)
+            .child(
+                div()
+                    .rounded(custom_ui_tokens::pill_radius())
+                    .bg(custom_ui_tokens::settings_button_hover_background())
+                    .child(
+                        IconButton::new("project-panel-files-tab", IconName::FileTree)
+                            .icon_size(IconSize::Small)
+                            .icon_color(Color::Custom(custom_ui_tokens::lavender_accent()))
+                            .hover_color(Color::Custom(custom_ui_tokens::root_title_lavender()))
+                            .hover_background(custom_ui_tokens::settings_button_hover_background())
+                            .tooltip(Tooltip::text("Explorer")),
+                    ),
+            )
+            .child(
+                div()
+                    .rounded(custom_ui_tokens::pill_radius())
+                    .hover(|style| style.bg(custom_ui_tokens::settings_button_hover_background()))
+                    .child(
+                        IconButton::new("project-panel-extensions-tab", IconName::Blocks)
+                            .icon_size(IconSize::Small)
+                            .icon_color(Color::Custom(custom_ui_tokens::inactive_muted_text()))
+                            .hover_color(Color::Custom(custom_ui_tokens::lavender_accent()))
+                            .hover_background(custom_ui_tokens::settings_button_hover_background())
+                            .on_click(|_, window, cx| {
+                                window.dispatch_action(Extensions::default().boxed_clone(), cx);
+                            })
+                            .tooltip(Tooltip::text("Extensions")),
+                    ),
+            )
+    }
+
     fn render_entry(
         &self,
         entry_id: ProjectEntryId,
@@ -6305,12 +6349,10 @@ impl ProjectPanel {
                 },
             )
             .cursor_pointer()
-            .rounded_none()
-            .bg(bg_color)
-            .border_1()
-            .border_r_2()
-            .border_color(border_color)
-            .hover(|style| style.bg(bg_hover_color).border_color(border_hover_color))
+            // CUSTOM_UI: inset padding for detached pill rows.
+            .px(px(6.))
+            .py(px(1.))
+            .bg(gpui::transparent_black())
             .when(is_sticky, |this| this.block_mouse_except_scroll())
             .when(!is_sticky, |this| {
                 this.when(
@@ -6661,7 +6703,46 @@ impl ProjectPanel {
                 }),
             )
             .child(
-                ListItem::new(id)
+                // CUSTOM_UI: detached rounded lavender pill for active row with 3px pale-lavender left accent bar.
+                div()
+                    .relative()
+                    .overflow_hidden()
+                    .w_full()
+                    .rounded(custom_ui_tokens::pill_radius())
+                    .border(custom_ui_tokens::pill_border_width())
+                    .when(is_active && !is_sticky, |this| {
+                        this.bg(custom_ui_tokens::active_sidebar_row_background())
+                            .border_color(custom_ui_tokens::active_sidebar_row_border())
+                            .shadow(custom_ui_tokens::active_sidebar_row_shadow())
+                            .child(
+                                div()
+                                    .absolute()
+                                    .top_0()
+                                    .bottom_0()
+                                    .left_0()
+                                    .w(custom_ui_tokens::active_row_accent_width())
+                                    .bg(custom_ui_tokens::active_sidebar_row_accent_bar()),
+                            )
+                    })
+                    .when(!(is_active && !is_sticky), |this| {
+                        this.bg(bg_color)
+                            .border_color(if is_marked || show_focused_border {
+                                border_color
+                            } else {
+                                gpui::transparent_black()
+                            })
+                            .group_hover(GROUP_NAME, move |style| {
+                                style.bg(bg_hover_color).border_color(
+                                    if is_marked || show_focused_border {
+                                        border_hover_color
+                                    } else {
+                                        gpui::transparent_black()
+                                    },
+                                )
+                            })
+                    })
+                    .child(
+                        ListItem::new(id)
                     .indent_level(depth)
                     .indent_step_size(px(settings.indent_size))
                     .spacing(match settings.entry_spacing {
@@ -6762,8 +6843,15 @@ impl ProjectPanel {
                                 Some((DiagnosticMark::OnIcon(decoration_kind), color)) => {
                                     div().child(decorated(icon.clone(), decoration_kind, color))
                                 }
-                                _ => h_flex()
-                                    .child(Icon::from_path(icon.to_string()).color(Color::Muted)),
+                                _ => h_flex().child(
+                                    Icon::from_path(icon.to_string()).color(
+                                        if is_active && !is_sticky {
+                                            Color::Custom(custom_ui_tokens::active_pill_text())
+                                        } else {
+                                            Color::Muted
+                                        },
+                                    ),
+                                ),
                             })
                         } else if let Some(DiagnosticMark::Standalone(icon_name)) = diagnostic_mark
                         {
@@ -6842,14 +6930,25 @@ impl ProjectPanel {
                                 }
 
                                 None => this.child(
-                                    Label::new(file_name)
-                                        .single_line()
-                                        .color(filename_text_color)
-                                        .when(
-                                            settings.bold_folder_labels && kind.is_dir(),
-                                            |this| this.weight(FontWeight::SEMIBOLD),
-                                        )
-                                        .into_any_element(),
+                                    // CUSTOM_UI: bold uppercase pale-lavender depth-0 project root title and crisp off-white active label.
+                                    Label::new(if depth == 0 {
+                                        file_name.to_uppercase()
+                                    } else {
+                                        file_name
+                                    })
+                                    .single_line()
+                                    .color(if depth == 0 {
+                                        Color::Custom(custom_ui_tokens::root_title_lavender())
+                                    } else if is_active && !is_sticky {
+                                        Color::Custom(custom_ui_tokens::active_pill_text())
+                                    } else {
+                                        filename_text_color
+                                    })
+                                    .when(
+                                        depth == 0 || (settings.bold_folder_labels && kind.is_dir()),
+                                        |this| this.weight(FontWeight::BOLD),
+                                    )
+                                    .into_any_element(),
                                 ),
                             })
                     })
@@ -6874,6 +6973,7 @@ impl ProjectPanel {
                         },
                     ))
                     .overflow_x(),
+                    ),
             )
             .when_some(validation_color_and_message, |this, (color, message)| {
                 this.relative().child(deferred(
@@ -7682,21 +7782,29 @@ impl Render for ProjectPanel {
                     }
                 }));
             }
-            h_flex()
-                .id("project-panel")
-                .group("project-panel")
-                .when(panel_settings.drag_and_drop, |this| {
-                    this.on_drag_move(cx.listener(handle_drag_move::<ExternalPaths>))
-                        .on_drag_move(cx.listener(handle_drag_move::<DraggedSelection>))
-                        .on_mouse_exit(cx.listener(|this, _: &MouseExitEvent, window, cx| {
-                            cx.stop_active_drag(window);
-                            this.clear_drag_state(cx);
-                        }))
-                        .on_file_drop_exit(cx.listener(|this, _: &FileDropEvent, _window, cx| {
-                            this.clear_drag_state(cx);
-                        }))
-                })
+            // CUSTOM_UI: wrap ProjectPanel body below the 2-icon header bar.
+            v_flex()
+                .id("project-panel-wrapper")
                 .size_full()
+                .child(self.render_custom_header(cx))
+                .child(
+                    h_flex()
+                        .id("project-panel")
+                        .group("project-panel")
+                        .when(panel_settings.drag_and_drop, |this| {
+                            this.on_drag_move(cx.listener(handle_drag_move::<ExternalPaths>))
+                                .on_drag_move(cx.listener(handle_drag_move::<DraggedSelection>))
+                                .on_mouse_exit(cx.listener(|this, _: &MouseExitEvent, window, cx| {
+                                    cx.stop_active_drag(window);
+                                    this.clear_drag_state(cx);
+                                }))
+                                .on_file_drop_exit(cx.listener(|this, _: &FileDropEvent, _window, cx| {
+                                    this.clear_drag_state(cx);
+                                }))
+                        })
+                        .w_full()
+                        .flex_1()
+                        .min_h_0()
                 .relative()
                 .on_modifiers_changed(cx.listener(
                     |this, event: &ModifiersChangedEvent, window, cx| {
@@ -8196,7 +8304,8 @@ impl Render for ProjectPanel {
                             .child(context_menu.menu.clone()),
                     )
                     .with_priority(3)
-                }))
+                })),
+                )
         } else {
             let focus_handle = self.focus_handle(cx);
             let workspace = self.workspace.clone();
@@ -8205,6 +8314,7 @@ impl Render for ProjectPanel {
             v_flex()
                 .id("empty-project_panel-wrapper")
                 .size_full()
+                .child(self.render_custom_header(cx))
                 .child(
                     ProjectEmptyState::new(
                         "Project Panel",

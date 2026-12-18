@@ -146,6 +146,8 @@ fn render_color_ribbon(color: Hsla) -> impl Element {
 }
 
 impl TitleBar {
+    // CUSTOM_UI: keep unused collab helper without dead_code warnings in minimal title bar.
+    #[allow(dead_code)]
     pub(crate) fn render_collaborator_list(
         &self,
         _: &mut Window,
@@ -337,6 +339,8 @@ impl TitleBar {
         )
     }
 
+    // CUSTOM_UI: keep unused call helper without dead_code warnings in minimal title bar.
+    #[allow(dead_code)]
     pub(crate) fn render_call_controls(
         &self,
         window: &mut Window,
